@@ -24,6 +24,13 @@ class LedgerTest < Minitest::Test
     assert_equal [0, "rent: -900.00\n", ''], ledger('report', '-', '--account=rent')
   end
 
+  def test_option_like_account_name
+    input = "2026-01-01,--reserve,10.00\n"
+    [%w[--account --reserve], %w[--account=--reserve]].each do |options|
+      assert_equal [0, "--reserve: 10.00\n", ''], ledger('report', *options, '-', input:)
+    end
+  end
+
   def test_errors
     assert_equal [2, '', "ledger: unknown option: --nope\n"], ledger('report', '--nope', '-')
     assert_equal [2, '', "ledger: -:1: invalid entry\n"], ledger('report', '-', input: "2026-02-30,rent,1.00\n")
@@ -63,6 +70,7 @@ class LedgerTest < Minitest::Test
      %w[--since], %w[--until], %w[--format]].each do |options|
       status, out, err = ledger('report', '-', *options)
       assert_equal [2, ''], [status, out], options.inspect
+      refute_includes err, 'unknown option'
       assert_match(/\Aledger: [^\n]+\n\z/, err)
     end
     result = ledger('report', '-', '--since=2026-02-01', '--format=json', input: CSV + "2026-01-01,a,bad\n")
