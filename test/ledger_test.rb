@@ -31,6 +31,18 @@ class LedgerTest < Minitest::Test
     end
   end
 
+  def test_help_as_option_and_value
+    status, help, err = ledger('--help')
+    assert_equal [0, ''], [status, err]
+    assert_equal [0, help, ''], ledger('report', '-', '--help')
+    %w[--account --since --until --format].each { |name| assert_includes help, name }
+
+    input = "2026-01-01,--help,10.00\n"
+    [%w[--account --help], %w[--account=--help]].each do |options|
+      assert_equal [0, "--help: 10.00\n", ''], ledger('report', *options, '-', input:)
+    end
+  end
+
   def test_errors
     assert_equal [2, '', "ledger: unknown option: --nope\n"], ledger('report', '--nope', '-')
     assert_equal [2, '', "ledger: -:1: invalid entry\n"], ledger('report', '-', input: "2026-02-30,rent,1.00\n")
@@ -67,6 +79,7 @@ class LedgerTest < Minitest::Test
   def test_invalid_options_and_excluded_rows
     [%w[--since 2026-02-29], %w[--until=2026-1-01], %w[--since=2026-01-01Z],
      %w[--since 2026-02-01 --until 2026-01-31], %w[--format csv], %w[--format=],
+     %w[--format --help], %w[--since --help], %w[--until=--help],
      %w[--since], %w[--until], %w[--format]].each do |options|
       status, out, err = ledger('report', '-', *options)
       assert_equal [2, ''], [status, out], options.inspect

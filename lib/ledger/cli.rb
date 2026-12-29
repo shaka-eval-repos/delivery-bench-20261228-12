@@ -26,12 +26,12 @@ module Ledger
     end
 
     def run
-      return help if @arguments.include?('--help')
+      return help if @arguments.first == '--help'
 
       command = @arguments.shift
       raise Error, "unknown command: #{command}" unless command == 'report'
 
-      parse_options
+      return help if parse_options == :help
       raise Error, 'no files given' if @files.empty?
 
       first = date_option('--since')
@@ -66,6 +66,8 @@ module Ledger
     def parse_options
       until @arguments.empty?
         argument = @arguments.shift
+        return :help if argument == '--help'
+
         name, value = argument.split('=', 2)
         case name
         when '--account', '--since', '--until', '--format'
